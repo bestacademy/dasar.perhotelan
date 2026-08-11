@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Dasar-Dasar Perhotelan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#bbf7d0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom styles for Drag & Drop / Tap to Place */
+        .option-item {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .option-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .option-item.selected {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            transform: scale(1.05);
+        }
+        .drop-zone {
+            min-height: 3rem;
+            transition: all 0.2s;
+        }
+        .drop-zone.active-target {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            border-style: solid;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-xl overflow-hidden relative">
+        
+        <!-- Header -->
+        <div class="bg-green-600 p-6 text-white text-center">
+            <h1 class="text-2xl md:text-3xl font-bold">Kuis Interaktif</h1>
+            <p class="text-green-100 mt-1">Dasar-Dasar Perhotelan</p>
+        </div>
+
+        <!-- Progress Bar (Hidden initially) -->
+        <div id="progress-container" class="hidden w-full bg-gray-200 h-2">
+            <div id="progress-bar" class="bg-blue-500 h-2 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-6 md:p-8 min-h-[400px] flex flex-col">
+
+            <!-- 1. START SCREEN -->
+            <div id="start-screen" class="flex-1 flex flex-col justify-center animate-fade-in">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 text-center">Silakan Isi Data Diri</h2>
+                <div class="space-y-4 max-w-md w-full mx-auto">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="student-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition" placeholder="Contoh: Budi Santoso">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                        <input type="text" id="student-class" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition" placeholder="Contoh: X Perhotelan 1">
+                    </div>
+                    <button id="btn-start" class="w-full mt-6 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 transform hover:scale-[1.02] shadow-md">
+                        Mulai Test
+                    </button>
+                    <p id="error-start" class="text-red-500 text-sm text-center hidden mt-2">Harap isi Nama dan Kelas terlebih dahulu!</p>
+                </div>
+            </div>
+
+            <!-- 2. QUIZ SCREEN -->
+            <div id="quiz-screen" class="hidden flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <span id="question-counter" class="text-sm font-semibold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Soal 1/20</span>
+                    <span id="question-type-badge" class="text-xs font-bold text-white bg-blue-500 px-3 py-1 rounded-full uppercase tracking-wider">TIPE SOAL</span>
+                </div>
+                
+                <div id="question-content" class="flex-1">
+                    <!-- Dynamic question content goes here -->
+                </div>
+
+                <div class="mt-8 flex justify-end border-t pt-4">
+                    <button id="btn-next" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-8 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        Selanjutnya
+                    </button>
+                </div>
+                <p id="error-answer" class="text-red-500 text-sm text-right hidden mt-2">Harap jawab soal terlebih dahulu!</p>
+            </div>
+
+            <!-- 3. RESULT SCREEN -->
+            <div id="result-screen" class="hidden flex-1 flex flex-col items-center justify-center text-center animate-fade-in">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                    <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">Test Selesai!</h2>
+                
+                <div class="bg-gray-50 border rounded-xl p-6 w-full max-w-sm mt-4 shadow-sm text-left space-y-3">
+                    <div class="flex justify-between border-b pb-2">
+                        <span class="text-gray-600">Nama:</span>
+                        <span id="res-name" class="font-semibold text-gray-800"></span>
+                    </div>
+                    <div class="flex justify-between border-b pb-2">
+                        <span class="text-gray-600">Kelas:</span>
+                        <span id="res-class" class="font-semibold text-gray-800"></span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2">
+                        <span class="text-gray-600 font-medium">Skor Akhir:</span>
+                        <span id="res-score" class="text-3xl font-bold text-blue-600">0</span>
+                    </div>
+                </div>
+
+                <div id="saving-status" class="mt-6 text-sm text-gray-500 flex items-center">
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Menyimpan hasil ke Spreadsheet...
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA SOAL (Berdasarkan Materi Perhotelan)
+        // ==========================================
+        const questions = [
+            // --- 5 DRAG AND DROP (Tap & Place) ---
+            {
+                type: 'dragdrop',
+                instruction: 'Pilih istilah di bawah, lalu letakkan pada kotak yang kosong.',
+                text: 'Hotel yang berada di kawasan perkotaan disebut...',
+                options: ['Resort Hotel', 'City Hotel', 'Airport Hotel'],
+                answer: 'City Hotel'
+            },
+            {
+                type: 'dragdrop',
+                instruction: 'Pilih istilah di bawah, lalu letakkan pada kotak yang kosong.',
+                text: 'Siklus pelayanan saat tamu belum tiba di hotel (seperti melakukan reservasi) disebut tahap...',
+                options: ['Arrival', 'Occupancy', 'Pre-Arrival'],
+                answer: 'Pre-Arrival'
+            },
+            {
+                type: 'dragdrop',
+                instruction: 'Pilih departemen di bawah, lalu letakkan pada kotak yang kosong.',
+                text: 'Departemen yang mengurus rekrutmen dan pelatihan karyawan adalah...',
+                options: ['Human Resources', 'Accounting', 'Engineering'],
+                answer: 'Human Resources'
+            },
+            {
+                type: 'dragdrop',
+                instruction: 'Pilih istilah di bawah, lalu letakkan pada kotak yang kosong.',
+                text: 'Penampilan diri yang harus dijaga karyawan hotel (rambut rapi, wangi, seragam bersih) dikenal dengan istilah...',
+                options: ['Grooming', 'Greeting', 'Service'],
+                answer: 'Grooming'
+            },
+            {
+                type: 'dragdrop',
+                instruction: 'Pilih produk di bawah, lalu letakkan pada kotak yang kosong.',
+                text: 'Contoh produk Intangible (tidak berwujud) yang dijual oleh hotel adalah...',
+                options: ['Kamar Tidur', 'Keramahan', 'Kolam Renang'],
+                answer: 'Keramahan'
+            },
+
+            // --- 5 ISIAN ---
+            {
+                type: 'fill',
+                text: 'Hotel tidak hanya menjual kamar, tetapi juga menjual kenyamanan, keamanan, pelayanan, dan ______ kepada tamu.',
+                answer: ['pengalaman']
+            },
+            {
+                type: 'fill',
+                text: 'Operasional hotel pada umumnya berlangsung secara terus-menerus selama ______ jam sehari.',
+                answer: ['24', 'dua puluh empat']
+            },
+            {
+                type: 'fill',
+                text: 'Saat tamu tiba di hotel, melakukan registrasi, dan check-in, tamu tersebut berada pada siklus ______.',
+                answer: ['arrival']
+            },
+            {
+                type: 'fill',
+                text: 'Dalam standar sikap pelayanan tamu (S-G-A-S-R), huruf "S" yang pertama melambangkan Smile, yang berarti selalu memberikan ______.',
+                answer: ['senyum', 'senyuman']
+            },
+            {
+                type: 'fill',
+                text: 'Departemen yang bertanggung jawab terhadap kebersihan, kerapian, dan kenyamanan kamar serta area hotel adalah ______ Department.',
+                answer: ['housekeeping']
+            },
+
+            // --- 5 BENAR / SALAH ---
+            {
+                type: 'tf',
+                text: 'PERNYATAAN: Hotel bintang 1 memiliki fasilitas, pelayanan, dan kualitas kamar yang lebih mewah dan lengkap dibandingkan hotel bintang 5.',
+                answer: 'Salah'
+            },
+            {
+                type: 'tf',
+                text: 'PERNYATAAN: Produk tangible (berwujud) hotel adalah produk yang dapat dilihat dan digunakan langsung, contohnya tempat tidur dan makanan.',
+                answer: 'Benar'
+            },
+            {
+                type: 'tf',
+                text: 'PERNYATAAN: Engineering Department bertugas membuat masakan dan menjaga kebersihan dapur hotel.',
+                answer: 'Salah'
+            },
+            {
+                type: 'tf',
+                text: 'PERNYATAAN: Departure adalah siklus di mana tamu meninggalkan hotel, melakukan check-out, dan mengembalikan kunci kamar.',
+                answer: 'Benar'
+            },
+            {
+                type: 'tf',
+                text: 'PERNYATAAN: Ketika tamu memanggil, respon komunikasi yang baik dari karyawan adalah "Tunggu!" agar cepat.',
+                answer: 'Salah'
+            },
+
+            // --- 5 PILIHAN GANDA ---
+            {
+                type: 'mc',
+                text: 'Departemen yang bertugas mengelola keuangan hotel seperti pencatatan transaksi dan penggajian adalah...',
+                options: ['Front Office Department', 'Accounting Department', 'Sales and Marketing', 'Food and Beverage'],
+                answer: 'Accounting Department'
+            },
+            {
+                type: 'mc',
+                text: 'Tamu yang datang ke hotel dengan tujuan utama untuk berlibur dan bersantai disebut...',
+                options: ['Business Guest', 'MICE Guest', 'Leisure Guest', 'Group Guest'],
+                answer: 'Leisure Guest'
+            },
+            {
+                type: 'mc',
+                text: 'Jika sebuah hotel berada di daerah sekitar bandara udara, maka jenis hotel tersebut adalah...',
+                options: ['City Hotel', 'Airport Hotel', 'Beach Hotel', 'Mountain Hotel'],
+                answer: 'Airport Hotel'
+            },
+            {
+                type: 'mc',
+                text: 'Berikut ini yang BUKAN merupakan tanggung jawab Housekeeping Department adalah...',
+                options: ['Membersihkan kamar tamu', 'Menyiapkan linen dan handuk', 'Mengolah makanan di dapur', 'Menangani pakaian laundry tamu'],
+                answer: 'Mengolah makanan di dapur'
+            },
+            {
+                type: 'mc',
+                text: 'Contoh komunikasi yang paling baik dan profesional kepada tamu adalah...',
+                options: ['"Bentar ya, saya lagi sibuk bantu tamu lain."', '"Baik Bapak/Ibu, mohon menunggu beberapa saat, kami akan segera membantu."', '"Bukan urusan saya, silakan cari petugas lain."', '"Tunggu."'],
+                answer: '"Baik Bapak/Ibu, mohon menunggu beberapa saat, kami akan segera membantu."'
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let studentData = { name: '', class: '' };
+        let currentAnswer = null; // Stores user's answer for current question
+        
+        // DOM Elements
+        const screens = {
+            start: document.getElementById('start-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            result: document.getElementById('result-screen')
+        };
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const questionContent = document.getElementById('question-content');
+        const btnNext = document.getElementById('btn-next');
+        const errorAnswer = document.getElementById('error-answer');
+
+        document.getElementById('btn-start').addEventListener('click', startTest);
+        btnNext.addEventListener('click', handleNext);
+
+        function startTest() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            const classInput = document.getElementById('student-class').value.trim();
+            
+            if (!nameInput || !classInput) {
+                document.getElementById('error-start').classList.remove('hidden');
+                return;
+            }
+
+            studentData.name = nameInput;
+            studentData.class = classInput;
+            
+            screens.start.classList.add('hidden');
+            screens.quiz.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            
+            renderQuestion();
+        }
+
+        function updateProgress() {
+            const percent = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${percent}%`;
+            document.getElementById('question-counter').innerText = `Soal ${currentQuestionIndex + 1}/${questions.length}`;
+        }
+
+        function renderQuestion() {
+            updateProgress();
+            errorAnswer.classList.add('hidden');
+            currentAnswer = null;
+            const q = questions[currentQuestionIndex];
+            
+            // Set Badge
+            const badge = document.getElementById('question-type-badge');
+            let badgeText = '';
+            let badgeColor = '';
+            
+            switch(q.type) {
+                case 'dragdrop': badgeText = 'PILIH & LETAKKAN'; badgeColor = 'bg-purple-500'; break;
+                case 'fill': badgeText = 'ISIAN SINGKAT'; badgeColor = 'bg-yellow-500'; break;
+                case 'tf': badgeText = 'BENAR ATAU SALAH'; badgeColor = 'bg-blue-500'; break;
+                case 'mc': badgeText = 'PILIHAN GANDA'; badgeColor = 'bg-green-500'; break;
+            }
+            badge.innerText = badgeText;
+            badge.className = `text-xs font-bold text-white px-3 py-1 rounded-full uppercase tracking-wider ${badgeColor}`;
+
+            // Build Content
+            let html = `<div class="animate-fade-in"><h3 class="text-xl font-medium text-gray-800 mb-6 leading-relaxed">${q.text}</h3>`;
+            
+            if (q.type === 'mc') {
+                html += `<div class="space-y-3">`;
+                q.options.forEach((opt, idx) => {
+                    html += `
+                        <label class="flex items-center p-4 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                            <input type="radio" name="mc_answer" value="${idx}" class="w-5 h-5 text-green-600 focus:ring-green-500 border-gray-300">
+                            <span class="ml-3 text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+                html += `</div>`;
+            } 
+            else if (q.type === 'tf') {
+                html += `
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="setAnswer('Benar', this)" class="tf-btn py-4 rounded-xl border-2 border-gray-200 text-lg font-semibold text-gray-700 hover:border-blue-500 hover:bg-blue-50 transition">BENAR</button>
+                        <button onclick="setAnswer('Salah', this)" class="tf-btn py-4 rounded-xl border-2 border-gray-200 text-lg font-semibold text-gray-700 hover:border-red-500 hover:bg-red-50 transition">SALAH</button>
+                    </div>
+                `;
+            }
+            else if (q.type === 'fill') {
+                html += `
+                    <input type="text" id="fill_input" oninput="setAnswer(this.value)" class="w-full text-lg px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 outline-none transition text-center font-semibold text-gray-800" placeholder="Ketik jawaban Anda di sini...">
+                `;
+            }
+            else if (q.type === 'dragdrop') {
+                // Modified Drag & Drop to Tap & Place for better mobile experience
+                html += `<p class="text-sm text-purple-600 font-semibold mb-4 border-l-4 border-purple-500 pl-3">${q.instruction}</p>`;
+                
+                // Target Area
+                html += `
+                    <div class="mb-8 p-6 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center">
+                        <span class="text-gray-500 mb-2">Tempat Jawaban:</span>
+                        <div id="drop-target" onclick="placeSelectedOption()" class="drop-zone w-full max-w-sm rounded-lg border-2 border-gray-300 bg-white flex items-center justify-center text-gray-400 font-medium cursor-pointer py-3 px-4">
+                            Ketuk pilihan di bawah, lalu ketuk kotak ini
+                        </div>
+                    </div>
+                `;
+                
+                // Options Area
+                html += `<div class="flex flex-wrap gap-3 justify-center" id="options-container">`;
+                // Shuffle options for variation
+                let shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+                shuffledOptions.forEach(opt => {
+                    html += `<div onclick="selectOption(this, '${opt}')" class="option-item bg-white border border-gray-300 rounded-lg px-5 py-2 text-gray-700 font-medium select-none shadow-sm">${opt}</div>`;
+                });
+                html += `</div>`;
+            }
+
+            html += `</div>`;
+            questionContent.innerHTML = html;
+
+            // Setup MC listeners
+            if(q.type === 'mc') {
+                const radios = document.querySelectorAll('input[name="mc_answer"]');
+                radios.forEach(r => r.addEventListener('change', (e) => setAnswer(q.options[e.target.value])));
+            }
+        }
+
+        // Logic for Tap & Place (Drag & Drop replacement)
+        let tapSelectedElement = null;
+        let tapSelectedValue = null;
+
+        function selectOption(element, value) {
+            // Deselect previous
+            document.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+            // Select new
+            element.classList.add('selected');
+            tapSelectedElement = element;
+            tapSelectedValue = value;
+            
+            // Highlight target to indicate readiness
+            document.getElementById('drop-target').classList.add('active-target', 'text-blue-500');
+            document.getElementById('drop-target').innerText = "Ketuk di sini untuk meletakkan";
+        }
+
+        function placeSelectedOption() {
+            const target = document.getElementById('drop-target');
+            if (tapSelectedValue) {
+                // Return previous answer to options if exists
+                if (currentAnswer) {
+                    const oldOpt = document.createElement('div');
+                    oldOpt.className = 'option-item bg-white border border-gray-300 rounded-lg px-5 py-2 text-gray-700 font-medium select-none shadow-sm';
+                    oldOpt.innerText = currentAnswer;
+                    oldOpt.onclick = function() { selectOption(this, currentAnswer) };
+                    document.getElementById('options-container').appendChild(oldOpt);
+                }
+
+                // Place new answer
+                target.innerHTML = `<span class="text-blue-700 font-bold">${tapSelectedValue}</span>`;
+                target.classList.remove('active-target', 'text-gray-400');
+                target.classList.add('border-blue-500', 'bg-blue-50');
+                
+                // Set logic answer
+                currentAnswer = tapSelectedValue;
+                
+                // Remove selected element from options
+                tapSelectedElement.remove();
+                
+                // Reset selection state
+                tapSelectedElement = null;
+                tapSelectedValue = null;
+            }
+        }
+
+        function setAnswer(val, btnElement = null) {
+            currentAnswer = val;
+            
+            // UI styling for True/False buttons
+            if (btnElement && btnElement.classList.contains('tf-btn')) {
+                document.querySelectorAll('.tf-btn').forEach(b => {
+                    b.classList.remove('border-blue-500', 'bg-blue-50', 'border-red-500', 'bg-red-50');
+                });
+                if(val === 'Benar') btnElement.classList.add('border-blue-500', 'bg-blue-50');
+                if(val === 'Salah') btnElement.classList.add('border-red-500', 'bg-red-50');
+            }
+        }
+
+        function handleNext() {
+            if (!currentAnswer || currentAnswer.trim() === '') {
+                errorAnswer.classList.remove('hidden');
+                return;
+            }
+
+            // Check Answer
+            const q = questions[currentQuestionIndex];
+            let isCorrect = false;
+
+            if (q.type === 'fill') {
+                const userAns = currentAnswer.toLowerCase().trim();
+                isCorrect = q.answer.some(ans => userAns === ans.toLowerCase());
+            } else {
+                isCorrect = (currentAnswer === q.answer);
+            }
+
+            if (isCorrect) {
+                score += 5; // 20 questions * 5 points = 100 max
+            }
+
+            // Next or Finish
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                finishTest();
+            }
+        }
+
+        function finishTest() {
+            screens.quiz.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            screens.result.classList.remove('hidden');
+
+            document.getElementById('res-name').innerText = studentData.name;
+            document.getElementById('res-class').innerText = studentData.class;
+            document.getElementById('res-score').innerText = score;
+
+            // ==========================================
+            // PASTE URL WEB APP GOOGLE APPS SCRIPT DISINI
+            // ==========================================
+            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrnDGWKU3gwOWPMYhTPVriCXdaxpUtP1i9rl6PaglT1dHiAwzapOKJJAkw43_kFrr_pw/exec'; // GANTI DENGAN URL MILIK ANDA
+            
+            const statusEl = document.getElementById('saving-status');
+
+            // Send data using FormData
+            const formData = new FormData();
+            formData.append('nama', studentData.name);
+            formData.append('kelas', studentData.class);
+            formData.append('skor', score);
+
+            if (SCRIPT_URL.includes('AKfycb')) {
+                statusEl.innerHTML = `<span class="text-red-500 text-xs">Peringatan: URL Spreadsheet belum disetting. Data tidak tersimpan ke cloud.</span>`;
+                return;
+            }
+
+            fetch(SCRIPT_URL, { method: 'POST', body: formData })
+                .then(response => response.json())
+                .then(data => {
+                    statusEl.innerHTML = `
+                        <svg class="w-5 h-5 text-green-500 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="text-green-600 font-medium">Hasil berhasil disimpan!</span>
+                    `;
+                })
+                .catch(error => {
+                    statusEl.innerHTML = `<span class="text-red-500">Gagal menyimpan data. Pastikan URL Apps Script benar.</span>`;
+                    console.error('Error!', error.message);
+                });
+        }
+    </script>
+</body>
+</html>
