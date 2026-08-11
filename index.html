@@ -492,7 +492,7 @@
             // ==========================================
             // PASTE URL WEB APP GOOGLE APPS SCRIPT DISINI
             // ==========================================
-            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrnDGWKU3gwOWPMYhTPVriCXdaxpUtP1i9rl6PaglT1dHiAwzapOKJJAkw43_kFrr_pw/exec'; // GANTI DENGAN URL MILIK ANDA
+            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxjhisANAKZtPIPGMDMZ4ha01_Z7He1C2jNkmITtOlZVkjF1gv1KKUqdX2ubFSO8WBhRw/exec'; // GANTI DENGAN URL MILIK ANDA
             
             const statusEl = document.getElementById('saving-status');
 
@@ -501,11 +501,6 @@
             formData.append('nama', studentData.name);
             formData.append('kelas', studentData.class);
             formData.append('skor', score);
-
-            if (SCRIPT_URL.includes('AKfycb')) {
-                statusEl.innerHTML = `<span class="text-red-500 text-xs">Peringatan: URL Spreadsheet belum disetting. Data tidak tersimpan ke cloud.</span>`;
-                return;
-            }
 
             fetch(SCRIPT_URL, { method: 'POST', body: formData })
                 .then(response => response.json())
